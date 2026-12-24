@@ -1,0 +1,32 @@
+{
+  "name": "musica-lifelong",
+  "version": "3.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "vite",
+    "build": "tsc --noEmit && vite build && node scripts/offline.mjs",
+    "test": "node --test tests/*.test.mjs",
+    "preview": "vite preview",
+    "check": "npm run build && npm test",
+    "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\" scripts/service-worker.js \"tests/*.mjs\" vite.config.ts",
+    "test:legacy": "node archive/verify-v2.cjs",
+    "handoff": "node scripts/handoff.mjs"
+  },
+  "dependencies": {
+    "@coderline/alphatab": "1.9.0",
+    "lucide-react": "1.96.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@coderline/alphatab-vite": "1.9.0",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.4.0",
+    "prettier": "3.10.3",
+    "typescript": "7.1.2",
+    "vite": "8.4.6"
+  }
+}

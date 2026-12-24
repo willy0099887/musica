@@ -1,0 +1,13 @@
+node_modules/
+.vite/
+*.local
+dist/
+public/font/
+public/soundfont/
+public/musica-offline.html
+*.tsbuildinfo
+.DS_Store
+*.bundle
+*.zip
+MUSICA-SOURCE.txt
+.env*

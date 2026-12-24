@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <meta name="theme-color" content="#172a2a">
+  <meta name="description" content="音序 MUSICA：64 堂繁體中文樂理課程，搭配鋼琴、吉他指板、和弦、節奏、聽力與創作練習。從第一個音，走向一輩子的音樂探索。">
+  <title>音序 MUSICA — 一輩子的樂理練習室</title>
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="style.css">
+  <script src="theory.js" defer></script>
+  <script src="curriculum.js" defer></script>
+  <script src="songs.js" defer></script>
+  <script src="score-follow.js" defer></script>
+  <script src="app.js" defer></script>
+</head>
+<body>
+  <a class="skip-link" href="#content">跳至內容</a>
+  <aside id="sidebar" class="sidebar">
+    <a class="brand" href="#home"><span class="brand-mark">m<span>♪</span></span><span>音序<span class="brand-en">M U S I C A</span></span></a>
+    <p class="sidebar-label">你的音樂，持續發生。</p>
+    <nav id="nav" aria-label="主要導覽"></nav>
+    <div class="sidebar-bottom">
+      <div class="small-label">A LIFELONG PRACTICE</div>
+      <p>理解一點，<br>就多聽見一點。</p>
+      <a href="#settings" class="sidebar-link">資料備份與使用指南 <span>↗</span></a>
+      <div class="sidebar-foot"><span class="status-dot"></span> 學習紀錄儲存在此瀏覽器</div>
+    </div>
+  </aside>
+  <div class="workspace">
+    <header class="topbar">
+      <button id="menu-toggle" class="icon-button mobile-only" aria-label="開啟導覽" aria-expanded="false">☰</button>
+      <div class="breadcrumb"><span>我的練習室</span><span>/</span><strong id="page-label">學習總覽</strong></div>
+      <button class="search-trigger" data-action="search-open"><span>⌕</span> 搜尋樂理、和弦、課程 <kbd>/</kbd></button>
+      <div class="topbar-right">
+        <div class="global-volume" role="group" aria-label="全站音量">
+          <button class="volume-toggle" data-action="toggle-mute" type="button" aria-label="靜音" aria-pressed="false" title="靜音"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" aria-hidden="true"><path d="M11 5L6 9H3v6h3l5 4z M15 8a6 6 0 0 1 0 8 M18 5a10 10 0 0 1 0 14"/></svg></button>
+          <label class="volume-label" for="global-volume">音量</label>
+          <input id="global-volume" class="volume" type="range" min="0" max="100" step="1" value="50" aria-label="全站音量" aria-valuetext="50%">
+          <span class="volume-value" aria-hidden="true">50%</span>
+        </div>
+        <span class="avatar" aria-label="你的練習室">音</span>
+      </div>
+    </header>
+    <main id="content" tabindex="-1"></main>
+    <footer class="site-footer"><span>音序 MUSICA · 讓理解成為聲音。</span><a href="#resources">閱讀來源與學習範圍 ↗</a></footer>
+  </div>
+  <div id="toast" role="status" aria-live="polite"></div>
+  <dialog id="search-dialog" aria-labelledby="search-title">
+    <div class="dialog-top"><h2 id="search-title">你想理解什麼？</h2><button class="icon-button" data-action="search-close" aria-label="關閉搜尋">×</button></div>
+    <input id="global-search" type="search" placeholder="試試「附點」、「七和弦」或「CAGED」" aria-label="搜尋課程">
+    <div id="search-results"></div>
+  </dialog>
+  <div id="audio-bar" class="audio-bar" hidden><span class="audio-wave">▂▅▃▇▂</span><span id="audio-description">播放中</span><button data-action="stop-audio">停止 ■</button></div>
+  <noscript><p class="noscript">此練習室需要啟用 JavaScript，才能播放聲音並保存學習進度。</p></noscript>
+</body>
+</html>
