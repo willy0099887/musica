@@ -10,7 +10,16 @@ if ($products.Count -ne 1) { throw 'Expected one NSIS installer' }
 $setup = Join-Path $releaseDir 'MUSICA-Windows-x64-Setup.exe'
 $exe = Join-Path $releaseDir 'MUSICA-Windows-x64.exe'
 Copy-Item $products[0].FullName $setup
-Copy-Item 'src-tauri/target/release/musica.exe' $exe
+# Tauri stamps the bundle type into the exe during NSIS packaging. Extract
+# the actual payload, then check it against a separate, real installation.
+$payload = Join-Path $env:RUNNER_TEMP "musica-payload-$env:GITHUB_RUN_ID"
+$null = New-Item -ItemType Directory -Path $payload
+& 7z x -y "-o$payload" $setup | Out-Null
+if ($LASTEXITCODE -ne 0) { throw "Cannot extract NSIS payload ($LASTEXITCODE)" }
+$apps = @(Get-ChildItem -LiteralPath $payload -File -Recurse -Filter musica.exe)
+if ($apps.Count -ne 1) { throw "Expected one MUSICA executable, found $($apps.Count)" }
+Copy-Item -LiteralPath $apps[0].FullName -Destination $exe
+$fromBundle = (Get-FileHash -LiteralPath $apps[0].FullName -Algorithm SHA256).Hash
 function Test-Musica([string]$path) {
   $app = Start-Process -FilePath $path -PassThru
   try {
@@ -38,7 +47,12 @@ $install = Start-Process -FilePath $setup -ArgumentList "/S /D=$dir" -PassThru
 if (!$install.WaitForExit(120000)) { throw 'Installation timed out' }
 if ($install.ExitCode -ne 0) { throw "Installer exit $($install.ExitCode)" }
 $installed = Join-Path $dir 'musica.exe'
-if ((Get-FileHash $installed).Hash -ne (Get-FileHash $exe).Hash) { throw 'Installed EXE differs from standalone EXE.' }
+$fromInstall = (Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash
+$standalone = (Get-FileHash -LiteralPath $exe -Algorithm SHA256).Hash
+if ($fromInstall -ne $fromBundle -or $standalone -ne $fromBundle) {
+  throw "EXE mismatch. NSIS: $fromBundle; installed: $fromInstall; standalone: $standalone"
+}
+Write-Host "PASS: installer payload, installed EXE and standalone EXE match: $fromBundle"
 Test-Musica $installed
 foreach ($item in @($exe,$setup)) {
   $digest = (Get-FileHash -Algorithm SHA256 $item).Hash.ToLower()

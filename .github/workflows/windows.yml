@@ -50,7 +50,9 @@ jobs:
           path: |
             ~/.cargo/registry
             ~/.cargo/git
-            src-tauri/target
+            src-tauri/target/release/deps
+            src-tauri/target/release/build
+            src-tauri/target/release/.fingerprint
           key: windows-msvc-${{ hashFiles('src-tauri/Cargo.lock') }}-${{ github.sha }}
           restore-keys: |
             windows-msvc-${{ hashFiles('src-tauri/Cargo.lock') }}-
@@ -106,4 +108,16 @@ jobs:
           '@
           gh release create $tag --repo $repo --target $env:GITHUB_SHA --title "音序 MUSICA $env:VERSION · Windows x64" --notes $notes --latest desktop-release/MUSICA-Windows-x64-Setup.exe desktop-release/MUSICA-Windows-x64.exe desktop-release/SHA256SUMS.txt
           if ($LASTEXITCODE -ne 0) { throw 'Publishing failed' }
+          $release = gh release view $tag --repo $repo --json assets,url,isDraft | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.isDraft) { throw 'Release is not public' }
+          Write-Host $release.url
+          foreach ($file in Get-ChildItem -File desktop-release) {
+            $asset = @($release.assets | Where-Object { $_.name -eq $file.Name })
+            if ($asset.Count -ne 1 -or $asset[0].size -ne $file.Length -or $asset[0].state -ne 'uploaded') {
+              throw "Release asset mismatch: $($file.Name)"
+            }
+            $digest = 'sha256:' + (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($asset[0].digest -and $asset[0].digest -ne $digest) { throw "Digest mismatch for $($file.Name)" }
+            Write-Host "Verified asset: $($asset[0].url) ($($file.Length) bytes) $digest"
+          }
 
