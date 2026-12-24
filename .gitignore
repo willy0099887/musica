@@ -11,3 +11,7 @@ public/musica-offline.html
 *.zip
 MUSICA-SOURCE.txt
 .env*
+desktop-dist/
+src-tauri/target/
+src-tauri/gen/
+desktop-release/

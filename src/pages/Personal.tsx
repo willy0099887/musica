@@ -12,7 +12,8 @@ import {
   FileClock,
 } from 'lucide-react'
 import { useApp, duration } from '../store'
-import { lessons, overview, iso, download } from '../model'
+import { lessons, overview, iso } from '../model'
+import { desktop, website, releases, saveAs as download } from '../platform'
 import { snapshot, parseBackup, applyBackup } from '../backup'
 import { Week } from './Home'
 import { Volume, Heading, Modal, LessonLine, Empty, Counter, Tabs } from '../ui'
@@ -199,12 +200,19 @@ export function Settings() {
       if (!data) throw Error()
       download(new Blob([data], { type: 'application/json' }), (k || 'musica') + '-' + iso() + '.json')
     } catch {
-      tell('備份失敗，請檢查瀏覽器儲存權限。')
+      tell('備份失敗，請檢查本機儲存權限。')
     }
   }
   return (
     <>
-      <Heading label="偏好設定" desc="學習資料保存在此裝置與這個網址下。換裝置或換站前，請先匯出備份。">
+      <Heading
+        label="偏好設定"
+        desc={
+          desktop
+            ? '桌面版使用獨立的本機資料。從網頁版匯出 JSON，即可在這裡匯入。'
+            : '學習資料保存在此裝置與這個網址下。換裝置或換站前，請先匯出備份。'
+        }
+      >
         <a href="#updates" className="btn secondary">
           <History size={17} />
           更新紀錄
@@ -233,7 +241,7 @@ export function Settings() {
         <section className="panel pad">
           <h2>學習備份</h2>
           <p>包含課程、筆記、日誌、測驗、收藏、節奏與跟譜標記。匯入的樂譜原檔請另外保存。</p>
-          {problem && <p className="warn">此瀏覽器無法儲存變更，請匯出目前的資料。</p>}
+          {problem && <p className="warn">本機無法儲存變更，請匯出目前的資料。</p>}
           <div className="flex wrap">
             <button className="btn" onClick={() => save()}>
               <Download size={17} />
@@ -265,30 +273,68 @@ export function Settings() {
           )}
         </section>
         <section className="panel pad">
-          <h2>離線與安裝</h2>
-          <p className="flex accent">
-            <WifiOff size={17} />
-            {offline}
-          </p>
-          {canInstall ? (
-            <button className="btn" onClick={() => void install()}>
-              安裝音序
-            </button>
+          {desktop ? (
+            <div className="desktop-info">
+              <h2>Windows 桌面版</h2>
+              <p className="flex accent">
+                <WifiOff size={17} />
+                課程、音源和樂譜已內建
+              </p>
+              <div className="keys">
+                <span>匯入樂譜</span>
+                <kbd>Ctrl + O</kbd>
+                <span>全站搜尋</span>
+                <kbd>Ctrl + K</kbd>
+                <span>視窗置頂</span>
+                <kbd>Ctrl + Shift + P</kbd>
+                <span>全螢幕</span>
+                <kbd>F11</kbd>
+                <span>偏好設定</span>
+                <kbd>Ctrl + ,</kbd>
+              </div>
+              <div className="flex wrap">
+                <a className="more" href={releases} target="_blank" rel="noreferrer">
+                  查看新版與下載 <ExternalLink size={16} />
+                </a>
+                <a className="more" href={website + '#settings'} target="_blank" rel="noreferrer">
+                  開啟網頁版備份 <ExternalLink size={16} />
+                </a>
+              </div>
+            </div>
           ) : (
-            <p>
-              在 Edge 或 Chrome 選單選擇「安裝應用程式」；iPhone 可在 Safari
-              的分享選單選「加入主畫面」。
-            </p>
+            <>
+              <h2>離線與安裝</h2>
+              <p className="flex accent">
+                <WifiOff size={17} />
+                {offline}
+              </p>
+              {canInstall ? (
+                <button className="btn" onClick={() => void install()}>
+                  安裝音序
+                </button>
+              ) : (
+                <p>
+                  在 Edge 或 Chrome 選單選擇「安裝應用程式」；iPhone 可在 Safari
+                  的分享選單選「加入主畫面」。
+                </p>
+              )}
+              <p>離線準備完成後可使用課程、工具與站內譜頁。外部連結需連網。</p>
+              <a href="./musica-offline.html" download="Musica-v2.html" className="more">
+                <Download size={17} />
+                另存第 9 版單檔練習室
+              </a>
+              <p>
+                <a className="more" href={releases} target="_blank" rel="noreferrer">
+                  <Download size={17} />
+                  Windows 桌面版與版本紀錄
+                </a>
+              </p>
+            </>
           )}
-          <p>離線準備完成後可使用課程、工具與站內譜頁。外部連結需連網。</p>
-          <a href="./musica-offline.html" download="Musica-v2.html" className="more">
-            <Download size={17} />
-            另存第 9 版單檔練習室
-          </a>
         </section>
         <section className="panel pad">
           <h2>關於音序</h2>
-          <p>音序 MUSICA　v3.0.0</p>
+          <p>音序 MUSICA　v3.0.0{desktop ? ' · Windows x64' : ''}</p>
           <p>電子譜使用 alphaTab，配合 Bravura 記譜字型與 Sonivox 音源。個人練習資料由本機管理。</p>
           <div className="flex wrap">
             <a className="more" href="#resources">
@@ -335,7 +381,7 @@ export function Settings() {
                   tell('已還原學習資料。')
                 } catch {
                   preview(null)
-                  tell('還原失敗，請檢查瀏覽器的可用空間。')
+                  tell('還原失敗，請檢查本機的可用空間。')
                 }
               }}
             >
@@ -395,6 +441,13 @@ export function Updates() {
           部署紀錄
         </a>
       </div>
+      {desktop && (
+        <section className="panel pad mt">
+          <span className="accent">2026.12.24</span>
+          <h2 className="mt">Windows 桌面版 3.0.0</h2>
+          <p>支援離線讀譜、視窗置頂、全螢幕和原生另存新檔。偏好設定中可匯入網頁版的學習備份。</p>
+        </section>
+      )}
       <div className="stack mt">
         {[
           [

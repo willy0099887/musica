@@ -47,7 +47,7 @@ function LocalViewer({ row }: { row: LocalScore }) {
       </Heading>
       {pdf ? (
         <>
-          <p>若瀏覽器無法預覽 PDF，請下載原檔閱讀。</p>
+          <p>若無法預覽 PDF，請下載原檔閱讀。</p>
           <iframe className="pdf" title={row.name} src={url} />
         </>
       ) : image ? (
@@ -73,7 +73,7 @@ function Local({ id }: { id: string }) {
       <LocalViewer row={row} />
     ) : (
       <Empty>
-        {files ? '此瀏覽器中找不到這份譜。' : '讀取中…'} <a href="#scores/import">我的匯入</a>
+        {files ? '此裝置中找不到這份譜。' : '讀取中…'} <a href="#scores/import">我的匯入</a>
       </Empty>
     )
   async function upload(file?: File) {
@@ -102,7 +102,7 @@ function Local({ id }: { id: string }) {
             onChange={(e) => void upload(e.target.files?.[0])}
           />
         </label>
-        <small>每份最多 50 MB。只儲存在這個瀏覽器，請另外保留原始檔。</small>
+        <small>每份最多 50 MB。只儲存在此裝置，請另外保留原始檔。</small>
       </section>
       {!!files?.length && (
         <div className="panel pad mt">
@@ -319,7 +319,7 @@ function FollowView({ pg, song, follow }: { pg: Pages; song: Song; follow: strin
     try {
       localStorage.setItem(key, JSON.stringify(next))
     } catch {
-      tell('跟譜標記無法儲存，請檢查瀏覽器儲存空間。')
+      tell('跟譜標記無法儲存，請檢查可用儲存空間。')
     }
   }
   function go(p: number) {
@@ -336,6 +336,7 @@ function FollowView({ pg, song, follow }: { pg: Pages; song: Song; follow: strin
         document.querySelector('dialog[open]')
       )
         return
+      if (e.altKey || e.ctrlKey) return
       if (e.key === 'ArrowLeft' && page > 0) go(page - 1)
       if (e.key === 'ArrowRight' && page < pg.pages.length - 1) go(page + 1)
     }

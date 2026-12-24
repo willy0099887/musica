@@ -2400,3 +2400,81 @@ label.mt {
     font-size: 13px;
   }
 }
+
+.desktop-tools {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.windows-app .trigger {
+  width: min(31vw, 390px);
+  min-width: 0;
+}
+.windows-app .trigger span {
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.windows-app .trigger kbd {
+  flex: none;
+}
+.desktop-tools button[aria-pressed='true'] {
+  color: var(--light);
+  background: #312743;
+}
+.desktop-info .keys {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 12px;
+  align-items: center;
+  margin: 18px 0;
+  color: var(--sub);
+}
+.desktop-info kbd {
+  padding: 4px 9px;
+  color: var(--light);
+}
+@media (max-width: 1150px) {
+  .windows-app .top-in {
+    gap: 8px;
+  }
+  .windows-app .trigger kbd {
+    display: none;
+  }
+  .windows-app .top-in .volume input {
+    width: 84px;
+  }
+}
+@media (max-width: 980px) {
+  .windows-app .trigger {
+    flex: 0 0 32px;
+    width: 32px;
+    margin-left: auto;
+    padding: 0;
+    justify-content: center;
+    background: none;
+    border: 0;
+    color: var(--sub);
+  }
+  .windows-app .trigger span,
+  .windows-app .space {
+    display: none;
+  }
+  .windows-app .top-in .volume input {
+    width: 65px;
+  }
+}
+@media (max-width: 790px) {
+  .windows-app .top-in .divider,
+  .windows-app .top-in .desktop,
+  .windows-app .volume span,
+  .desktop-tools .desktop-import {
+    display: none;
+  }
+  .windows-app .top-in {
+    gap: 7px;
+  }
+  .windows-app .top-in .logo span {
+    display: none;
+  }
+}

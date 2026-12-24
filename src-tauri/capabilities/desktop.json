@@ -1,0 +1,28 @@
+{
+  "identifier": "desktop",
+  "description": "Local main window. File access is scoped by the user's save dialog.",
+  "windows": ["main"],
+  "permissions": [
+    "core:event:allow-listen",
+    "core:event:allow-unlisten",
+    "core:window:allow-is-always-on-top",
+    "core:window:allow-set-always-on-top",
+    "core:window:allow-is-fullscreen",
+    "core:window:allow-set-fullscreen",
+    "core:window:allow-set-title",
+    "core:window:allow-destroy",
+    "dialog:allow-save",
+    "fs:allow-write-file",
+    {
+      "identifier": "opener:allow-open-url",
+      "allow": [
+        { "url": "https://github.com/willy0099887/musica*" },
+        { "url": "https://willy0099887.github.io/musica/*" },
+        { "url": "https://chiuchiu-music-studio.com.tw/*" },
+        { "url": "https://valencia.berklee.edu/*" },
+        { "url": "https://viva.pressbooks.pub/*" },
+        { "url": "https://www.musictheory.net/*" }
+      ]
+    }
+  ]
+}

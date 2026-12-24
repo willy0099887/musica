@@ -10,11 +10,17 @@ const files = [
   'index.html',
   'public/manifest.webmanifest',
   '.github/workflows/pages.yml',
+  '.github/workflows/windows.yml',
+  'src-tauri/tauri.conf.json',
+  'src-tauri/Cargo.toml',
+  'src-tauri/build.rs',
+  'src-tauri/capabilities/desktop.json',
+  'src-tauri/src/main.rs',
 ]
 for (const dir of ['src', 'scripts', 'tests']) {
   for (const name of fs.readdirSync(dir, { recursive: true }).sort()) {
     const path = dir + '/' + name.replaceAll('\\', '/')
-    if (fs.statSync(path).isFile() && /\.(tsx?|json|css|m?js|py)$/.test(path)) files.push(path)
+    if (fs.statSync(path).isFile() && /\.(tsx?|json|css|m?js|py|ps1)$/.test(path)) files.push(path)
   }
 }
 const output = files

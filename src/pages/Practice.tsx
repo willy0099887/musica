@@ -11,7 +11,8 @@ import {
   AudioLines,
 } from 'lucide-react'
 import { clock, onStop, play, stop } from '../audio'
-import { answerPatch, clamp, download, lessonById, meters } from '../model'
+import { answerPatch, clamp, lessonById, meters } from '../model'
+import { saveAs as download } from '../platform'
 import {
   diatonic,
   meterInfo,

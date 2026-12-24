@@ -1,3 +1,4 @@
+import { desktop } from './platform'
 let trigger: (Event & { prompt: () => Promise<unknown> }) | undefined
 let status = '離線模式未啟用'
 const update = () => window.dispatchEvent(new Event('pwa-progress'))
@@ -14,7 +15,7 @@ addEventListener('beforeinstallprompt', (e) => {
   trigger = e as typeof trigger
   update()
 })
-if (import.meta.env.PROD && 'serviceWorker' in navigator) {
+if (!desktop && import.meta.env.PROD && 'serviceWorker' in navigator) {
   status = '正在準備離線內容…'
   window.addEventListener(
     'load',
