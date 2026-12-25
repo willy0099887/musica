@@ -1,0 +1,123 @@
+name: MUSICA Windows
+on:
+  push:
+    branches: [main, feature/windows-desktop]
+    paths:
+      - 'src-tauri/**'
+      - 'src/**'
+      - 'public/**'
+      - 'scripts/*'
+      - 'tests/**'
+      - 'index.html'
+      - 'package*.json'
+      - 'vite.config.ts'
+      - 'tsconfig.json'
+      - '.github/workflows/windows.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+concurrency:
+  group: desktop-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  windows:
+    name: Windows x64 build and install test
+    runs-on: windows-latest
+    timeout-minutes: 35
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v6
+        with:
+          node-version: 24
+          cache: npm
+      - name: Check desktop version
+        id: version
+        shell: pwsh
+        run: |
+          $version = (Get-Content -Raw src-tauri/tauri.conf.json | ConvertFrom-Json).version
+          if ($version -notmatch '^[0-9]+\.[0-9]+\.[0-9]+$') { throw 'Invalid version' }
+          "version=$version" >> $env:GITHUB_OUTPUT
+          rustup default stable
+          rustc --version
+      - uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            src-tauri/target/release/deps
+            src-tauri/target/release/build
+            src-tauri/target/release/.fingerprint
+          key: windows-msvc-${{ hashFiles('src-tauri/Cargo.lock') }}-${{ github.sha }}
+          restore-keys: |
+            windows-msvc-${{ hashFiles('src-tauri/Cargo.lock') }}-
+      - run: npm ci
+      - run: npm run check
+      - name: Build Tauri and NSIS
+        run: npm run desktop:build
+      - name: Launch, install, verify and reopen
+        shell: pwsh
+        run: ./scripts/windows-check.ps1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MUSICA-Windows-x64
+          path: desktop-release/
+          if-no-files-found: error
+          compression-level: 0
+          retention-days: 14
+
+  publish:
+    name: Publish new Windows version
+    if: github.ref == 'refs/heads/main'
+    needs: windows
+    runs-on: windows-latest
+    timeout-minutes: 6
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: MUSICA-Windows-x64
+          path: desktop-release
+      - name: Publish verified installer and standalone app
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+          VERSION: ${{ needs.windows.outputs.version }}
+        run: |
+          $tag = "windows-v$env:VERSION"
+          $repo = $env:GITHUB_REPOSITORY
+          $published = gh release list --repo $repo --limit 100 --json tagName | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0) { throw 'Cannot read existing releases' }
+          if ($published.tagName -contains $tag) {
+            Write-Host "Version $tag exists. Bump the desktop version before publishing a new build."
+            exit 0
+          }
+          $notes = @'
+          音序 MUSICA · Windows 11 x64 桌面版
+
+          - 建議下載 **MUSICA-Windows-x64-Setup.exe**，依照指示安裝；免安裝請選 MUSICA-Windows-x64.exe。
+          - 內建 64 堂課、23 份譜、全站音量、調音器與電子譜工具。支援視窗置頂、全螢幕與本機備份。
+          - 使用 Windows 的 WebView2 執行階段，若缺少此元件，安裝時需要網路。程式未加上商用數位簽章。可對照 SHA256SUMS.txt 驗證下載。
+          - 從網頁版「偏好設定」匯出 JSON，在桌面版匯入即可搬移進度。個人樂譜原檔請另行匯入。
+          '@
+          gh release create $tag --repo $repo --target $env:GITHUB_SHA --title "音序 MUSICA $env:VERSION · Windows x64" --notes $notes --latest desktop-release/MUSICA-Windows-x64-Setup.exe desktop-release/MUSICA-Windows-x64.exe desktop-release/SHA256SUMS.txt
+          if ($LASTEXITCODE -ne 0) { throw 'Publishing failed' }
+          $release = gh release view $tag --repo $repo --json assets,url,isDraft | ConvertFrom-Json
+          if ($LASTEXITCODE -ne 0 -or $release.isDraft) { throw 'Release is not public' }
+          Write-Host $release.url
+          foreach ($file in Get-ChildItem -File desktop-release) {
+            $asset = @($release.assets | Where-Object { $_.name -eq $file.Name })
+            if ($asset.Count -ne 1 -or $asset[0].size -ne $file.Length -or $asset[0].state -ne 'uploaded') {
+              throw "Release asset mismatch: $($file.Name)"
+            }
+            $digest = 'sha256:' + (Get-FileHash -LiteralPath $file.FullName -Algorithm SHA256).Hash.ToLowerInvariant()
+            if ($asset[0].digest -and $asset[0].digest -ne $digest) { throw "Digest mismatch for $($file.Name)" }
+            Write-Host "Verified asset: $($asset[0].url) ($($file.Length) bytes) $digest"
+          }
+

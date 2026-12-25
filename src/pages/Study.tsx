@@ -253,7 +253,7 @@ export function LessonPage({ id }: { id: string }) {
               value={s.notes[l.id] || ''}
               onChange={(e) => patch({ notes: { ...s.notes, [l.id]: e.target.value } })}
             />
-            <small>{problem ? '無法寫入，請先匯出備份。' : '自動儲存在此瀏覽器'}</small>
+            <small>{problem ? '無法寫入，請先匯出備份。' : '自動儲存在本機'}</small>
           </section>
           <section className="panel pad">
             <h3>{mod.name}</h3>

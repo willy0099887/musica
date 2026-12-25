@@ -129,12 +129,14 @@ export function Provider({ children }: { children: ReactNode }) {
     }
     addEventListener('storage', sync)
     addEventListener('pagehide', exit)
+    addEventListener('musica-closing', exit)
     document.addEventListener('visibilitychange', hide)
     addEventListener('musica-message', message)
     addEventListener('keydown', keydown)
     return () => {
       removeEventListener('storage', sync)
       removeEventListener('pagehide', exit)
+      removeEventListener('musica-closing', exit)
       document.removeEventListener('visibilitychange', hide)
       removeEventListener('musica-message', message)
       removeEventListener('keydown', keydown)

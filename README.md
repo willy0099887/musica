@@ -1,6 +1,6 @@
 # 音序 MUSICA 3.0
 
-[開啟 GitHub Pages](https://willy0099887.github.io/musica/) · [部署紀錄](https://github.com/willy0099887/musica/actions) · [協作說明](CONTRIBUTING.md) · [版本紀錄](CHANGELOG.md)
+[下載 Windows 桌面 App](https://github.com/willy0099887/musica/releases/latest/download/MUSICA-Windows-x64-Setup.exe) · [使用指南與免安裝版](WINDOWS.md) · [開啟 GitHub Pages](https://willy0099887.github.io/musica/) · [部署紀錄](https://github.com/willy0099887/musica/actions) · [協作說明](CONTRIBUTING.md) · [版本紀錄](CHANGELOG.md)
 
 繁體中文樂理練習室。GitHub Pages 由本專案的 main 分支產生，訪客不需要登入 ChatGPT 或訂閱 Plus。個人練習紀錄不會提交到 GitHub。先在舊網址的「偏好設定」匯出 JSON，再到新網址匯入；跨網域不會自動共用紀錄。
 
@@ -45,6 +45,8 @@ check 依序執行 TypeScript 型別檢查、Vite 正式建置、產生離線內
 | src/pages、src/main.tsx、src/style.css | 頁面、路由與響應式樣式 |
 | scripts/offline.mjs、scripts/service-worker.js | 快取檔案與離線更新 |
 | archive/v2 | 第 9 版的單檔備援來源，請保留 |
+| src-tauri、src/platform.ts、src/DesktopControls.tsx | 桌面程式、另存新檔與視窗控制 |
+| .github/workflows/windows.yml、scripts/windows-check.ps1 | Windows 發行與安裝驗證 |
 | .github/workflows/pages.yml | PR 測試與主分支自動發布 |
 
 學習資料沿用瀏覽器 localStorage 的 musica-progress-v1（schema 1）。逐頁與跨頁跟拍分開儲存，V3 匯出檔包含兩者。匯入前會顯示摘要，還原前留一份本機備份。IndexedDB 的使用者譜檔不在 JSON 內，請另行保存原檔。原站、Pages、本機預覽和下載的單檔版各有自己的儲存空間。清除網站資料或使用無痕視窗可能使紀錄消失。

@@ -1,4 +1,5 @@
-import { useEffect, useState, Component, type ReactNode } from 'react'
+import { useEffect, useState, Component, Suspense, lazy, type ReactNode } from 'react'
+import { desktop } from './platform'
 import { createRoot } from 'react-dom/client'
 import {
   House,
@@ -37,6 +38,8 @@ import { Resources, Updates, Journal, Settings as Preferences } from './pages/Pe
 import { Tuner } from './pages/Tuner'
 import './pwa'
 import './style.css'
+
+const DesktopControls = desktop ? lazy(() => import('./DesktopControls')) : null
 
 type NavItem = [string, string, LucideIcon]
 const groups: [string, NavItem[]][] = [
@@ -281,7 +284,7 @@ function App() {
           </a>
         </div>
       </aside>
-      <div className="workspace">
+      <div className={desktop ? 'workspace windows-app' : 'workspace'}>
         <div className="topbar">
           <div className="top-in">
             <button
@@ -301,6 +304,11 @@ function App() {
               <kbd>Ctrl K</kbd>
             </button>
             <div className="grow space" />
+            {DesktopControls && (
+              <Suspense fallback={null}>
+                <DesktopControls route={page + '/' + id} />
+              </Suspense>
+            )}
             <Volume />
             <div className="divider" />
             <a className="plain desktop" href="#updates" aria-label="更新紀錄" title="更新紀錄">

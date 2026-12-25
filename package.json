@@ -11,16 +11,25 @@
     "check": "npm run build && npm test",
     "format": "prettier --write \"src/**/*.{ts,tsx,css}\" \"scripts/*.mjs\" scripts/service-worker.js \"tests/*.mjs\" vite.config.ts",
     "test:legacy": "node archive/verify-v2.cjs",
-    "handoff": "node scripts/handoff.mjs"
+    "handoff": "node scripts/handoff.mjs",
+    "desktop:serve": "vite --port 1420 --strictPort --mode desktop",
+    "desktop:dev": "tauri dev",
+    "desktop:prepare": "tsc --noEmit && vite build --mode desktop --outDir desktop-dist && node scripts/desktop-assets.mjs",
+    "desktop:build": "tauri build --ci --bundles nsis -- --locked"
   },
   "dependencies": {
     "@coderline/alphatab": "1.9.0",
+    "@tauri-apps/api": "2.13.0",
+    "@tauri-apps/plugin-dialog": "2.9.0",
+    "@tauri-apps/plugin-fs": "2.8.0",
+    "@tauri-apps/plugin-opener": "2.7.3",
     "lucide-react": "1.96.0",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },
   "devDependencies": {
     "@coderline/alphatab-vite": "1.9.0",
+    "@tauri-apps/cli": "2.13.1",
     "@types/node": "26.6.12",
     "@types/react": "19.3.4",
     "@types/react-dom": "19.3.0",

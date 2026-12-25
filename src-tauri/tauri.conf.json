@@ -1,0 +1,51 @@
+{
+  "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
+  "productName": "MUSICA",
+  "version": "3.0.0",
+  "identifier": "io.github.willy0099887.musica",
+  "build": {
+    "beforeDevCommand": "npm run desktop:serve",
+    "devUrl": "http://localhost:1420",
+    "beforeBuildCommand": "npm run desktop:prepare",
+    "frontendDist": "../desktop-dist"
+  },
+  "app": {
+    "windows": [
+      {
+        "label": "main",
+        "title": "音序 MUSICA",
+        "width": 1320,
+        "height": 870,
+        "minWidth": 670,
+        "minHeight": 500,
+        "resizable": true,
+        "center": true,
+        "theme": "Dark",
+        "backgroundColor": "#101015",
+        "dragDropEnabled": false,
+        "useHttpsScheme": true
+      }
+    ],
+    "security": {
+      "capabilities": ["desktop"],
+      "csp": "default-src 'self'; connect-src 'self' ipc: http://ipc.localhost https://ipc.localhost blob:; script-src 'self'; worker-src 'self' blob:; style-src 'self' 'unsafe-inline'; font-src 'self' data:; img-src 'self' data: blob:; media-src 'self' blob:; frame-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'none'"
+    }
+  },
+  "bundle": {
+    "active": true,
+    "targets": ["nsis"],
+    "publisher": "MUSICA",
+    "category": "Education",
+    "shortDescription": "音序 MUSICA 樂理練習室",
+    "icon": ["icons/icon.png", "icons/icon.ico"],
+    "windows": {
+      "webviewInstallMode": { "type": "downloadBootstrapper", "silent": true },
+      "nsis": {
+        "installMode": "currentUser",
+        "installerIcon": "icons/icon.ico",
+        "languages": ["TradChinese", "English"],
+        "compression": "lzma"
+      }
+    }
+  }
+}
