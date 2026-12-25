@@ -2478,3 +2478,80 @@ label.mt {
     display: none;
   }
 }
+
+.stop-audio {
+  color: var(--light);
+  flex: 0 0 32px;
+  background: #282333;
+  border: 1px solid #423755;
+  height: 32px;
+  border-radius: 10px;
+}
+.stop-audio:hover {
+  background: #433355;
+}
+.background-audio {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  color: var(--light);
+  margin: 0 0 18px;
+  font-size: 13px;
+}
+.background-audio .chip {
+  font-size: 13px;
+  color: var(--light);
+  max-width: 100%;
+  overflow-wrap: anywhere;
+}
+.piano button,
+.frets button,
+.note-row button,
+.diatonic button {
+  transition: none;
+  user-select: none;
+}
+.piano button:active,
+.frets button:active,
+.note-row button:active,
+.diatonic button:active {
+  background: var(--purple);
+  color: #191627;
+}
+@media (max-width: 1180px) {
+  .top-in .trigger {
+    min-width: 0;
+  }
+  .top-in .trigger span {
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+  }
+}
+@media (max-width: 430px) {
+  .top-in {
+    gap: 5px;
+  }
+  .top-in .volume input[type='range'] {
+    width: 56px;
+  }
+  .top-in .stop-audio {
+    flex-basis: 27px;
+    height: 28px;
+  }
+  .top-in .logo svg {
+    display: none;
+  }
+}
+@media (max-width: 360px) {
+  .top-in .logo {
+    font-size: 14px;
+  }
+  .top-in .volume input[type='range'] {
+    width: 43px;
+  }
+  .top-in {
+    gap: 3px;
+  }
+}

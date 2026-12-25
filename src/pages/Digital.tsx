@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
-import { AlphaTabApi, PlayerMode } from '@coderline/alphatab'
+import { AlphaTabApi, PlayerMode, ScrollMode } from '@coderline/alphatab'
 import { Play, Pause, Square, Repeat } from 'lucide-react'
 import { useApp, duration } from '../store'
 import { onStop } from '../audio'
+import { strike, usePlayback } from '../playback'
 
 export default function Digital({ file }: { file: File }) {
   const el = useRef<HTMLDivElement>(null),
@@ -18,6 +19,7 @@ export default function Digital({ file }: { file: File }) {
     [playing, setPlaying] = useState(false),
     [error, fail] = useState(''),
     [loop, repeat] = useState(false)
+  const shown = usePlayback(file.name, playing)
   const [speed, rate] = useState(100),
     [times, position] = useState([0, 0])
   useEffect(() => {
@@ -33,6 +35,8 @@ export default function Digital({ file }: { file: File }) {
         playerMode: PlayerMode.EnabledSynthesizer,
         soundFont: local('./soundfont/sonivox.sf2'),
         enableUserInteraction: true,
+        bufferTimeInMilliseconds: 280,
+        positionUpdateIntervalInMilliseconds: 32,
       },
     }))
     const unsubscribe = onStop(() => a.pause())
@@ -46,7 +50,9 @@ export default function Digital({ file }: { file: File }) {
       a.masterVolume = level.current
       mark(true)
     })
-    a.playerStateChanged.on((e) => setPlaying(e.state === 1))
+    a.playerStateChanged.on((e) => {
+      if (!disposed) setPlaying(e.state === 1)
+    })
     a.playerPositionChanged.on((e) => position([Math.round(e.currentTime), Math.round(e.endTime)]))
     const bad = () => {
       if (!disposed) fail('無法讀取這份譜或載入音源。請確認檔案完整，或改用未加密的 MusicXML。')
@@ -65,6 +71,10 @@ export default function Digital({ file }: { file: File }) {
       api.current = null
     }
   }, [file])
+  useEffect(() => {
+    if (api.current)
+      api.current.settings.player.scrollMode = shown ? ScrollMode.Continuous : ScrollMode.Off
+  }, [shown, file])
   function toggle(i: number, kind: string) {
     const a = api.current!,
       score = a.score
@@ -90,7 +100,7 @@ export default function Digital({ file }: { file: File }) {
     <>
       <section className="panel pad">
         <div className="flex wrap">
-          <button className="btn" disabled={!ready} onClick={() => api.current!.playPause()}>
+          <button className="btn" disabled={!ready} {...strike(() => api.current!.playPause())}>
             {playing ? <Pause size={16} /> : <Play size={16} />}
             {playing ? '暫停' : '播放'}
           </button>

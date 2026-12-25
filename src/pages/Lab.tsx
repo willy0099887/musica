@@ -15,7 +15,8 @@ import {
   noteName,
   type Formula,
 } from '../music'
-import { play, stop } from '../audio'
+import { play, stopPreviews } from '../audio'
+import { strike } from '../playback'
 import { Heading, Tabs } from '../ui'
 
 export function Roots({ root, set }: { root: string; set: (r: string) => void }) {
@@ -25,7 +26,6 @@ export function Roots({ root, set }: { root: string; set: (r: string) => void })
       <select
         value={root}
         onChange={(e) => {
-          stop()
           set(e.target.value)
         }}
       >
@@ -57,7 +57,6 @@ export function Circle() {
                 className={k === key ? 'selected' : ''}
                 style={{ left: 50 + 40 * Math.sin(a) + '%', top: 50 - 40 * Math.cos(a) + '%' }}
                 onClick={() => {
-                  stop()
                   set(k)
                 }}
               >
@@ -85,7 +84,7 @@ export function Circle() {
           <div className="formula">{notes(key, 'major').map(pretty).join('　')}</div>
           <p>順時針移動一格，主音上行純五度。比較左右相鄰的調，找出改變的音。</p>
           <div className="flex wrap">
-            <button className="btn" onClick={() => play([...midi(key, 'major'), rootMidi(key, 5)])}>
+            <button className="btn" {...strike(() => play([...midi(key, 'major'), rootMidi(key, 5)]))}>
               <Play size={16} />
               聽音階
             </button>
@@ -98,7 +97,7 @@ export function Circle() {
       <h3 className="mt">調內三和弦</h3>
       <div className="diatonic">
         {diatonic(key).map((c, i) => (
-          <button key={i} onClick={() => play(c.midi, true)}>
+          <button key={i} {...strike(() => play(c.midi, true))}>
             <small>{['I', 'ii', 'iii', 'IV', 'V', 'vi', 'vii°'][i]}</small>
             <strong>{pretty(c.symbol)}</strong>
             <small>{chords[c.quality].name}</small>
@@ -124,7 +123,7 @@ function Keyboard({ ns }: { ns: string[] }) {
               key={k}
               title={noteName(k)}
               aria-label={'播放 ' + noteName(k)}
-              onClick={() => play([k])}
+              {...strike(() => play([k]))}
               className={
                 (isWhite ? 'white' : 'black') + (i >= 0 ? ' marked' : '') + (i === 0 ? ' root' : '')
               }
@@ -172,7 +171,7 @@ function Board({ ns, obj }: { ns: string[]; obj: Formula }) {
                 <button
                   key={j + '-' + i}
                   aria-label={'第 ' + (j + 1) + ' 弦第 ' + i + ' 格 ' + noteName(n)}
-                  onClick={() => play([n])}
+                  {...strike(() => play([n]))}
                   className={(idx === 0 ? 'root ' : idx > 0 ? 'marked ' : '') + (i === 0 ? 'nut' : '')}
                 >
                   <span>
@@ -249,7 +248,6 @@ export function Lab({ tab, guitar = false }: { tab: string; guitar?: boolean }) 
               <select
                 value={type}
                 onChange={(e) => {
-                  stop()
                   ;(chord ? pickChord : pickScale)(e.target.value)
                   invert(0)
                 }}
@@ -267,7 +265,6 @@ export function Lab({ tab, guitar = false }: { tab: string; guitar?: boolean }) 
                 <select
                   value={inv}
                   onChange={(e) => {
-                    stop()
                     invert(+e.target.value)
                   }}
                 >
@@ -288,7 +285,7 @@ export function Lab({ tab, guitar = false }: { tab: string; guitar?: boolean }) 
             <p>{obj.desc || '先聽整個和弦，再逐音辨認各個和弦音。'}</p>
             <div className="note-row">
               {ns.map((n, i) => (
-                <button onClick={() => play([rootMidi(root) + obj.intervals[i]])} key={i}>
+                <button {...strike(() => play([rootMidi(root) + obj.intervals[i]]))} key={i}>
                   <strong>{pretty(n)}</strong>
                   <small>
                     {type === 'chromatic' ? i + ' 半音' : obj.formula.trim().split(/\s+/)[i]}
@@ -298,14 +295,19 @@ export function Lab({ tab, guitar = false }: { tab: string; guitar?: boolean }) 
             </div>
           </div>
           <div className="flex wrap">
-            <button className="btn" onClick={() => listen()}>
+            <button className="btn" {...strike(() => listen())}>
               <Play size={16} fill="currentColor" />
               {chord ? '播放和弦' : '播放音階'}
             </button>
-            <button className="btn secondary" onClick={() => listen(true)}>
+            <button className="btn secondary" {...strike(() => listen(true))}>
               {chord ? '逐音播放' : '上行與下行'}
             </button>
-            <button className="plain" aria-label="停止播放" onClick={stop}>
+            <button
+              className="plain"
+              aria-label="停止試聽"
+              title="停止試聽，保留伴奏"
+              onClick={stopPreviews}
+            >
               <Square size={18} />
             </button>
             {!chord && (

@@ -1,7 +1,7 @@
 {
   "$schema": "../node_modules/@tauri-apps/cli/config.schema.json",
   "productName": "MUSICA",
-  "version": "3.0.0",
+  "version": "3.0.1",
   "identifier": "io.github.willy0099887.musica",
   "build": {
     "beforeDevCommand": "npm run desktop:serve",

@@ -2,7 +2,8 @@ import { useEffect, useRef, useState } from 'react'
 import { Mic, MicOff } from 'lucide-react'
 import { Heading } from '../ui'
 import { noteName } from '../music'
-import { play, stop } from '../audio'
+import { play } from '../audio'
+import { strike } from '../playback'
 import { detectHz } from '../tuning'
 import { useApp } from '../store'
 export function Tuner() {
@@ -33,7 +34,6 @@ export function Tuner() {
     }
   }, [])
   async function begin() {
-    stop()
     waiting(true)
     const token = ++id.current
     try {
@@ -116,10 +116,10 @@ export function Tuner() {
           {list.map((n, i) => (
             <button
               key={n}
-              onClick={() => {
-                end()
+              {...strike(() => {
                 play([n])
-              }}
+                end()
+              })}
             >
               <strong>{noteName(n)}</strong>
               <small>第 {list.length - i} 弦</small>
