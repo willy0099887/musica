@@ -236,7 +236,7 @@ export function Settings() {
               }}
             />
           </div>
-          <p className="hint">按 Esc 可停止試聽。調整目標不會中斷進行中的計時。</p>
+          <p className="hint">切頁時繼續播放，按 Esc 或音量旁的方形鍵可全部停止。</p>
         </section>
         <section className="panel pad">
           <h2>學習備份</h2>
@@ -334,7 +334,7 @@ export function Settings() {
         </section>
         <section className="panel pad">
           <h2>關於音序</h2>
-          <p>音序 MUSICA　v3.0.0{desktop ? ' · Windows x64' : ''}</p>
+          <p>音序 MUSICA　v3.0.1{desktop ? ' · Windows x64' : ''}</p>
           <p>電子譜使用 alphaTab，配合 Bravura 記譜字型與 Sonivox 音源。個人練習資料由本機管理。</p>
           <div className="flex wrap">
             <a className="more" href="#resources">
@@ -443,13 +443,18 @@ export function Updates() {
       </div>
       {desktop && (
         <section className="panel pad mt">
-          <span className="accent">2026.12.24</span>
+          <span className="accent">2026.12.25</span>
           <h2 className="mt">Windows 桌面版 3.0.0</h2>
           <p>支援離線讀譜、視窗置頂、全螢幕和原生另存新檔。偏好設定中可匯入網頁版的學習備份。</p>
         </section>
       )}
       <div className="stack mt">
         {[
+          [
+            '2026.12.26',
+            'v3.0.1 · 按下就發聲',
+            '快速連按會保留每個音的尾音。切到其他工具時，節拍器、和弦循環與電子譜會繼續播放；點選「播放中」旁的項目即可返回。按 Esc 或音量旁的方形鍵全部停止。',
+          ],
           [
             '2026.12.24',
             'v3.0.0 · 全新練習室',

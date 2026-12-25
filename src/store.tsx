@@ -1,6 +1,7 @@
 import { createContext, useContext, useEffect, useState, useRef, type ReactNode } from 'react'
 import { initial, iso, key, normalize, type State } from './model'
 import * as audio from './audio'
+import { desktop } from './platform'
 type Write = Partial<State> | ((s: State) => Partial<State>)
 type Timer = { left: number; running: boolean; toggle: () => void; reset: (m: number) => void }
 type API = {
@@ -104,8 +105,11 @@ export function Provider({ children }: { children: ReactNode }) {
   }
   useEffect(() => {
     audio.volume(s.muted ? 0 : s.volume)
-    const hide = () => {
-      if (document.hidden) audio.stop()
+    if (desktop) audio.warm()
+    const unlock = () => {
+      audio.warm()
+      removeEventListener('pointerdown', unlock, true)
+      removeEventListener('keydown', unlock, true)
     }
     const exit = () => {
       pause()
@@ -113,7 +117,7 @@ export function Provider({ children }: { children: ReactNode }) {
     }
     const message = (e: Event) => tell((e as CustomEvent).detail)
     const keydown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') audio.stop()
+      if (e.key === 'Escape' && !document.querySelector('dialog[open]')) audio.stop()
     }
     const sync = (e: StorageEvent) => {
       if (e.key === key && e.newValue) {
@@ -130,14 +134,16 @@ export function Provider({ children }: { children: ReactNode }) {
     addEventListener('storage', sync)
     addEventListener('pagehide', exit)
     addEventListener('musica-closing', exit)
-    document.addEventListener('visibilitychange', hide)
+    addEventListener('pointerdown', unlock, true)
+    addEventListener('keydown', unlock, true)
     addEventListener('musica-message', message)
     addEventListener('keydown', keydown)
     return () => {
       removeEventListener('storage', sync)
       removeEventListener('pagehide', exit)
       removeEventListener('musica-closing', exit)
-      document.removeEventListener('visibilitychange', hide)
+      removeEventListener('pointerdown', unlock, true)
+      removeEventListener('keydown', unlock, true)
       removeEventListener('musica-message', message)
       removeEventListener('keydown', keydown)
     }

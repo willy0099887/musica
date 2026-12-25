@@ -1,4 +1,4 @@
-import { useEffect, useState, Component, Suspense, lazy, type ReactNode } from 'react'
+import { useCallback, useEffect, useState, Component, Suspense, lazy, type ReactNode } from 'react'
 import { desktop } from './platform'
 import { createRoot } from 'react-dom/client'
 import {
@@ -18,6 +18,7 @@ import {
   X,
   ChevronRight,
   SlidersHorizontal,
+  Square,
   Clock3,
   BookMarked,
   Mic,
@@ -28,6 +29,7 @@ import {
 import { Provider, useApp, duration } from './store'
 import { lessons, songs, lessonById } from './model'
 import { stop } from './audio'
+import { PlaybackPage } from './playback'
 import { Volume, Modal, Empty } from './ui'
 import { Home, TimerWidget, Tools } from './pages/Home'
 import { Courses, LessonPage, matches } from './pages/Study'
@@ -202,16 +204,48 @@ class Boundary extends Component<{ children: ReactNode }, { bad: boolean }> {
     )
   }
 }
+type Held = Record<string, string>
+type Retain = (key: string, title: string | null) => void
+// Keep only pages with an active player mounted. The route key is stable on
+// return, so the same player, playhead and controls are used on both visits.
+function PlayerPage({ name, visible, retain }: { name: string; visible: boolean; retain: Retain }) {
+  const slash = name.indexOf('/'),
+    page = name.slice(0, slash),
+    id = name.slice(slash + 1)
+  const hold = useCallback((title: string | null) => retain(name, title), [name, retain])
+  return (
+    <div hidden={!visible}>
+      <PlaybackPage.Provider value={{ visible, hold }}>
+        <Boundary>{route(page, id)}</Boundary>
+      </PlaybackPage.Provider>
+    </div>
+  )
+}
 function App() {
   const [[page, id], goto] = useState(path),
     [open, menu] = useState(false),
     [search, find] = useState(false),
     { time, problem } = useApp()
+  const current = page + '/' + id
+  const [held, setHeld] = useState<Held>({})
+  const retain = useCallback<Retain>((name, title) => {
+    setHeld((prev) => {
+      const next = { ...prev }
+      if (title) next[name] = title
+      else delete next[name]
+      return next
+    })
+  }, [])
+  const background = Object.keys(held).filter((name) => name !== current)
+  useEffect(() => {
+    const remove = (e: Event) => retain('scores/' + (e as CustomEvent<string>).detail, null)
+    window.addEventListener('musica-score-removed', remove)
+    return () => window.removeEventListener('musica-score-removed', remove)
+  }, [retain])
   const active = page === 'lesson' ? 'courses' : page
   const bottom: NavItem[] = [nav[0], nav[1], ['tools', '工具', LayoutGrid], nav[2], nav[3]]
   useEffect(() => {
     function navigate() {
-      stop()
       goto(path())
       menu(false)
       find(false)
@@ -280,7 +314,7 @@ function App() {
           <TimerWidget />
           <a href="#settings" className="side-settings">
             <Settings size={19} />
-            偏好設定<span>v3.0</span>
+            偏好設定<span>v3.0.1</span>
           </a>
         </div>
       </aside>
@@ -309,6 +343,15 @@ function App() {
                 <DesktopControls route={page + '/' + id} />
               </Suspense>
             )}
+            <button
+              type="button"
+              className="plain stop-audio"
+              title="全部停止（Esc）"
+              aria-label="全部停止"
+              onClick={stop}
+            >
+              <Square fill="currentColor" size={15} />
+            </button>
             <Volume />
             <div className="divider" />
             <a className="plain desktop" href="#updates" aria-label="更新紀錄" title="更新紀錄">
@@ -326,7 +369,28 @@ function App() {
                 未能儲存學習資料，請前往設定備份。
               </a>
             )}
-            <Boundary key={page + '/' + id}>{route(page, id)}</Boundary>
+            {background.length > 0 && (
+              <nav className="background-audio" aria-label="背景播放">
+                <AudioLines size={17} />
+                <span>播放中</span>
+                {background.map((name) => {
+                  const at = name.indexOf('/')
+                  return (
+                    <a
+                      key={name}
+                      className="chip"
+                      href={'#' + name.slice(0, at + 1) + encodeURIComponent(name.slice(at + 1))}
+                    >
+                      {held[name]}
+                      <ChevronRight size={14} />
+                    </a>
+                  )
+                })}
+              </nav>
+            )}
+            {[current, ...background].map((name) => (
+              <PlayerPage key={name} name={name} visible={name === current} retain={retain} />
+            ))}
           </div>
         </main>
       </div>

@@ -18,7 +18,7 @@ import {
 import { songs, keyFollow, cleanFollow, clamp, type Song, type Pages, type Follow } from '../model'
 import { useApp } from '../store'
 import { library, addScore, removeScore, type LocalScore } from '../files'
-import { clock, onStop, stop } from '../audio'
+import { strike, useClock } from '../playback'
 import { Heading, Tabs, Counter, Empty, Modal } from '../ui'
 import { SongTile } from './Home'
 
@@ -134,6 +134,7 @@ function Local({ id }: { id: string }) {
               onClick={async () => {
                 try {
                   await removeScore(del.id)
+                  window.dispatchEvent(new CustomEvent('musica-score-removed', { detail: del.id }))
                   set(await library())
                   ask(null)
                 } catch {
@@ -255,7 +256,6 @@ function Score({ id, song }: { id: number; song: Song }) {
             ['photos', '原始跨頁照片'],
           ]}
           select={(x) => {
-            stop()
             order(x === 'ordered')
           }}
         />
@@ -305,7 +305,8 @@ function FollowView({ pg, song, follow }: { pg: Pages; song: Song; follow: strin
     [editing, edit] = useState(false),
     [corner, mark] = useState<number[] | null>(null),
     [idx, seek] = useState(0),
-    [pulse, tick] = useState(-1)
+    { pos: pulse, start: run, stop, visible } = useClock('跟拍 · ' + song.title),
+    live = useRef(data)
   const { regions, bpm, beats } = data,
     all = regions.flatMap((rows, p) => rows.map((r, i) => ({ p, i, r }))),
     offset = regions.slice(0, page).flat().length
@@ -313,8 +314,9 @@ function FollowView({ pg, song, follow }: { pg: Pages; song: Song; follow: strin
     active = useRef<HTMLButtonElement>(null)
   const playing = pulse >= 0
   function update(v: Partial<Follow>) {
-    stop()
+    if (v.regions) stop()
     const next = { ...data, ...v }
+    live.current = next
     set(next)
     try {
       localStorage.setItem(key, JSON.stringify(next))
@@ -328,8 +330,8 @@ function FollowView({ pg, song, follow }: { pg: Pages; song: Song; follow: strin
     mark(null)
     seek(regions.slice(0, p).flat().length)
   }
-  useEffect(() => onStop(() => tick(-1)), [])
   useEffect(() => {
+    if (!visible) return
     function key(e: KeyboardEvent) {
       if (
         (e.target as Element).matches('input,select,textarea') ||
@@ -342,27 +344,36 @@ function FollowView({ pg, song, follow }: { pg: Pages; song: Song; follow: strin
     }
     addEventListener('keydown', key)
     return () => removeEventListener('keydown', key)
-  }, [page, regions])
+  }, [page, regions, visible, playing])
   useEffect(() => {
-    if (playing) active.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
-  }, [idx, playing])
+    if (visible && playing) active.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+  }, [idx, playing, visible])
   function toggle() {
     if (playing) return stop()
     const start = idx >= all.length ? 0 : idx
     edit(false)
     mark(null)
-    void clock(
-      (i) => ({
-        seconds: 60 / bpm,
-        click: true,
-        accent: i % beats === 0,
-        end: i >= (all.length - start) * beats,
-      }),
+    let measure = start,
+      beat = 0
+    const steps = new Map<number, [number, number]>()
+    run(
       (i) => {
-        const n = start + Math.floor(i / beats)
+        if (measure >= all.length) return { seconds: 0, end: true }
+        const { beats, bpm } = live.current
+        steps.set(i, [measure, beat])
+        const accent = beat === 0
+        if (++beat >= beats) {
+          measure++
+          beat = 0
+        }
+        return { seconds: 60 / bpm, click: true, accent }
+      },
+      (i) => {
+        const [n, pulse] = steps.get(i)!
+        steps.delete(i)
         turn(all[n].p)
         seek(n)
-        tick(i % beats)
+        return pulse
       },
     )
   }
@@ -394,7 +405,7 @@ function FollowView({ pg, song, follow }: { pg: Pages; song: Song; follow: strin
     <>
       <div className="panel pad follow">
         <div className="flex wrap">
-          <button className="btn" disabled={!all.length} onClick={toggle}>
+          <button className="btn" disabled={!all.length} {...strike(toggle)}>
             {playing ? <Pause size={16} /> : <Play size={16} />}
             {playing ? '暫停' : '開始跟拍'}
           </button>
@@ -525,7 +536,8 @@ function FollowView({ pg, song, follow }: { pg: Pages; song: Song; follow: strin
             alt={song.title + ' ' + label}
             draggable={false}
             onLoad={() => {
-              if (playing) active.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+              if (visible && playing)
+                active.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' })
             }}
           />
           {regions[page].map(([x, y, w, h], i) => (

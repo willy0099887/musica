@@ -1,6 +1,6 @@
 [package]
 name = "musica"
-version = "3.0.0"
+version = "3.0.1"
 edition = "2021"
 publish = false
 description = "音序 MUSICA — 樂理練習室"
@@ -19,4 +19,3 @@ tauri-plugin-window-state = "2"
 
 [profile.release]
 strip = true
-

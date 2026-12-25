@@ -26,7 +26,7 @@ export function snapshot(s: State, storage: Storage = localStorage) {
     const f = cleanFollow(JSON.parse(v), followIds[id])
     if (f) follows[id] = f
   }
-  return { ...s, follows, appVersion: '3.0.0', exportedAt: new Date().toISOString() }
+  return { ...s, follows, appVersion: '3.0.1', exportedAt: new Date().toISOString() }
 }
 export function applyBackup(
   next: ReturnType<typeof parseBackup>,

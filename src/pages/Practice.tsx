@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useRef, useState } from 'react'
 import {
   Headphones,
   Play,
@@ -10,7 +10,8 @@ import {
   RefreshCw,
   AudioLines,
 } from 'lucide-react'
-import { clock, onStop, play, stop } from '../audio'
+import { play } from '../audio'
+import { strike, useClock } from '../playback'
 import { answerPatch, clamp, lessonById, meters } from '../model'
 import { saveAs as download } from '../platform'
 import {
@@ -30,14 +31,9 @@ import { Heading, Counter, Tabs, Empty } from '../ui'
 import { Quiz } from './Study'
 import { Roots } from './Lab'
 
-function useClock() {
-  const [pos, paint] = useState(-1)
-  useEffect(() => onStop(() => paint(-1)), [])
-  return { pos, paint }
-}
 export function RhythmPage() {
   const { s, patch, tell } = useApp(),
-    { pos, paint } = useClock()
+    { pos, start, stop } = useClock('節拍器')
   const [r, set] = useState<Rhythm>(
     s.savedRhythm || {
       bpm: 66,
@@ -48,11 +44,11 @@ export function RhythmPage() {
       click: true,
     },
   )
+  const current = useRef(r)
   const taps = useRef<number[]>([]),
     { compound, beats, sub } = meterInfo(r),
     steps = r.pattern.length
   function change(v: Partial<Rhythm>, preset = '') {
-    stop()
     const next = { ...r, ...v },
       m = meterInfo(next)
     if (next.pattern.length !== m.beats * m.sub || preset)
@@ -67,6 +63,7 @@ export function RhythmPage() {
                 ? [0, 3].includes(i % 4)
                 : i % m.sub === 0,
       )
+    current.current = next
     set(next)
   }
   function tempo(n: number) {
@@ -84,14 +81,19 @@ export function RhythmPage() {
       stop()
       return
     }
-    void clock(
-      (i) => ({
-        seconds: stepSeconds(r, i % steps),
-        click: r.click && i % sub === 0,
-        accent: i % steps === 0,
-        tap: r.pattern[i % steps],
-      }),
-      (i) => paint(i % steps),
+    start(
+      (i) => {
+        const v = current.current,
+          { sub } = meterInfo(v),
+          n = i % v.pattern.length
+        return {
+          seconds: stepSeconds(v, n),
+          click: v.click && n % sub === 0,
+          accent: n === 0,
+          tap: v.pattern[n],
+        }
+      },
+      (i) => i % current.current.pattern.length,
     )
   }
   return (
@@ -138,11 +140,11 @@ export function RhythmPage() {
               </span>
             ))}
           </div>
-          <button className="btn" onClick={toggle}>
+          <button className="btn" {...strike(toggle)}>
             {pos >= 0 ? <Square size={17} /> : <Play size={17} fill="currentColor" />}
             {pos >= 0 ? '停止練習' : '開始練習'}
           </button>
-          <button className="btn secondary" onClick={tap}>
+          <button className="btn secondary" {...strike(tap)}>
             點擊測速 TAP
           </button>
         </div>
@@ -295,7 +297,6 @@ export function Ear({ mode }: { mode: string }) {
   const l = lessonById(reviewId),
     history = s.history.filter((h) => ['ear', 'reading'].includes(h.kind))
   function next(a = advanced, d = dir) {
-    stop()
     set(question(mode, a, d))
     pick('')
     hear(false)
@@ -393,7 +394,7 @@ export function Ear({ mode }: { mode: string }) {
             )}
             <h2>{reading ? '這個音的音名和八度是？' : '你聽見了什麼？'}</h2>
             {!reading && (
-              <button className="btn" onClick={listen}>
+              <button className="btn" {...strike(listen)}>
                 <AudioLines size={19} />
                 {played ? '再聽一次' : '播放題目'}
               </button>
@@ -443,7 +444,7 @@ export function Ear({ mode }: { mode: string }) {
 
 export function Compose({ rootKey }: { rootKey: string }) {
   const { s, patch, tell } = useApp(),
-    { pos, paint } = useClock()
+    { pos, start: run, stop } = useClock('和弦工作台')
   const [p, set] = useState<Progression>(() => ({
     ...(s.savedProgression || {
       root: 'C',
@@ -458,17 +459,23 @@ export function Compose({ rootKey }: { rootKey: string }) {
   }))
   const cs = diatonic(p.root, p.mode, p.seventh),
     complete = p.degrees.every((v) => v >= 0)
+  const current = useRef({ bpm: p.bpm, bars: p.bars, notes: complete ? voices(p) : [] })
   function change(a: Partial<Progression>) {
-    stop()
-    set({ ...p, ...a })
+    const next = { ...p, ...a }
+    const notes = next.degrees.every((v) => v >= 0) ? voices(next) : []
+    if (!notes.length) stop()
+    current.current = { bpm: next.bpm, bars: next.bars, notes }
+    set(next)
   }
   function start() {
     if (pos >= 0) return stop()
     if (!complete) return
-    const voicings = voices(p)
-    void clock(
-      (i) => ({ seconds: (240 * p.bars) / p.bpm, notes: voicings[i % 4] }),
-      (i) => paint(i % 4),
+    run(
+      (i) => {
+        const v = current.current
+        return { seconds: (240 * v.bars) / v.bpm, notes: v.notes[i % 4] }
+      },
+      (i) => i % 4,
     )
   }
   return (
@@ -495,7 +502,7 @@ export function Compose({ rootKey }: { rootKey: string }) {
         <h3 className="mt">試聽調內和弦</h3>
         <div className="diatonic">
           {cs.map((c, i) => (
-            <button key={i} onClick={() => play(c.midi, true)}>
+            <button key={i} {...strike(() => play(c.midi, true))}>
               <small>第 {i + 1} 級</small>
               <strong>{pretty(c.symbol)}</strong>
             </button>
@@ -550,7 +557,7 @@ export function Compose({ rootKey }: { rootKey: string }) {
           </label>
         </div>
         <div className="flex wrap mt">
-          <button className="btn" disabled={!complete} onClick={start}>
+          <button className="btn" disabled={!complete} {...strike(start)}>
             {pos >= 0 ? <Square size={16} /> : <Play size={16} />}
             {pos >= 0 ? '停止' : '循環試聽'}
           </button>
